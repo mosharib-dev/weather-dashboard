@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeatherOS — Live Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+</head>
+<body>
+
+  <!-- LOADING OVERLAY -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loader"></div>
+    <div class="loading-text">WeatherOS</div>
+    <div class="loading-sub" id="loadingStatus">Initializing...</div>
+  </div>
+
+  <div class="container">
+
+    <!-- HEADER -->
+    <header>
+      <div class="logo">
+        <div class="logo-dot"></div>
+        WeatherOS
+      </div>
+      <div class="header-right">
+        <div class="unit-toggle">
+          <button class="unit-btn active" id="btnC" onclick="setUnit('C')">°C</button>
+          <button class="unit-btn" id="btnF" onclick="setUnit('F')">°F</button>
+        </div>
+        <div class="live-badge">
+          <div class="live-dot"></div>
+          Live
+        </div>
+      </div>
+    </header>
+
+    <!-- SEARCH BAR -->
+    <div class="search-wrap">
+      <div class="search-row">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            id="cityInput"
+            placeholder="Search city, e.g. Tokyo, Paris, Sydney..."
+            autocomplete="off"
+            onkeydown="if(event.key==='Enter') searchCity()"
+          />
+        </div>
+        <button class="btn btn-primary" onclick="searchCity()">Search</button>
+        <button class="btn btn-secondary" onclick="useGeolocation()" id="geoBtn">📍 My Location</button>
+      </div>
+    </div>
+
+    <!-- ALERT -->
+    <div class="alert" id="alertBox"></div>
+
+    <!-- EMPTY STATE -->
+    <div id="noDataState" class="panel" style="margin-bottom:20px;">
+      <div class="no-data">
+        <div class="no-data-icon">🌤️</div>
+        <div class="no-data-text">Search for a city or use your location to view weather data</div>
+        <div style="font-size:.75rem;color:var(--muted);margin-top:4px;">Powered by Open-Meteo API · No API key required</div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD (hidden until data loads) -->
+    <div id="dashboard" style="display:none;">
+
+      <!-- MAIN GRID: Hero + Stats -->
+      <div class="main-grid">
+
+        <!-- HERO CARD -->
+        <div class="panel hero-card fadein">
+          <div class="panel-label">Current Conditions</div>
+          <div class="hero-location" id="heroLocation">—</div>
+          <div class="hero-coords" id="heroCoords"></div>
+          <div class="hero-temp-row">
+            <div class="hero-temp" id="heroTemp">—</div>
+            <div class="hero-icon" id="heroIcon">🌡️</div>
+          </div>
+          <div class="hero-desc" id="heroDesc">—</div>
+          <div class="hero-meta">
+            <div class="meta-item">
+              <span>🌡️</span>
+              <div>
+                <div class="meta-label">Feels like</div>
+                <div class="meta-val" id="feelsLike">—</div>
+              </div>
+            </div>
+            <div class="meta-item">
+              <span>💧</span>
+              <div>
+                <div class="meta-label">Humidity</div>
+                <div class="meta-val" id="humidity">—</div>
+              </div>
+            </div>
+            <div class="meta-item">
+              <span>💨</span>
+              <div>
+                <div class="meta-label">Wind</div>
+                <div class="meta-val" id="windSpeed">—</div>
+              </div>
+            </div>
+            <div class="meta-item">
+              <span>👁️</span>
+              <div>
+                <div class="meta-label">Visibility</div>
+                <div class="meta-val" id="visibility">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STATS PANEL -->
+        <div class="panel fadein delay-1">
+          <div class="panel-label">Atmosphere</div>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon">🌡️</div>
+              <div class="stat-label">High / Low</div>
+              <div>
+                <span class="stat-val" id="statHigh">—</span>
+                <span class="stat-unit"> / </span>
+                <span class="stat-val" id="statLow">—</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">🌧️</div>
+              <div class="stat-label">Precipitation</div>
+              <div><span class="stat-val" id="statPrecip">—</span><span class="stat-unit">mm</span></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">⏱️</div>
+              <div class="stat-label">Pressure</div>
+              <div><span class="stat-val" id="statPressure">—</span><span class="stat-unit">hPa</span></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">☀️</div>
+              <div class="stat-label">UV Index</div>
+              <div><span class="stat-val" id="statUV">—</span></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">🌫️</div>
+              <div class="stat-label">Cloud Cover</div>
+              <div>
+                <span class="stat-val" id="statCloud">—</span><span class="stat-unit">%</span>
+                <div class="gauge-track" style="margin-top:8px;">
+                  <div class="gauge-fill" id="cloudBar" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">💦</div>
+              <div class="stat-label">Dew Point</div>
+              <div><span class="stat-val" id="statDew">—</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /.main-grid -->
+
+      <!-- HOURLY FORECAST -->
+      <div class="panel fadein delay-2" style="margin-bottom:20px;">
+        <div class="panel-label">24-Hour Forecast</div>
+        <div class="hourly-scroll">
+          <div class="hourly-row" id="hourlyRow"></div>
+        </div>
+      </div>
+
+      <!-- 7-DAY FORECAST -->
+      <div class="panel fadein delay-2" style="margin-bottom:20px;">
+        <div class="panel-label">7-Day Forecast</div>
+        <div class="forecast-row" id="forecastRow"></div>
+      </div>
+
+      <!-- BOTTOM GRID: Map + Wind/Sun -->
+      <div class="bottom-grid">
+
+        <!-- MAP PANEL -->
+        <div class="panel fadein delay-3">
+          <div class="panel-label">Location</div>
+          <div class="map-wrap">
+            <div class="map-grid"></div>
+            <div class="map-overlay"></div>
+            <div class="map-center">
+              <div class="map-pin">📍</div>
+              <div class="map-label" id="mapLabel">—</div>
+              <div class="map-coords" id="mapCoords">—</div>
+              <a id="mapLink" href="#" target="_blank" class="map-link">
+                Open in Google Maps ↗
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUN + WIND column -->
+        <div style="display:flex;flex-direction:column;gap:20px;">
+
+          <!-- SUN TIMES -->
+          <div class="panel fadein delay-3">
+            <div class="panel-label">Sun Schedule</div>
+            <div class="sun-row">
+              <div class="sun-item">
+                <div class="sun-icon">🌅</div>
+                <div class="sun-label">Sunrise</div>
+                <div class="sun-time" id="sunrise">—</div>
+              </div>
+              <div class="sun-item">
+                <div class="sun-icon">🌇</div>
+                <div class="sun-label">Sunset</div>
+                <div class="sun-time" id="sunset">—</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- WIND COMPASS -->
+          <div class="panel fadein delay-4">
+            <div class="panel-label">Wind Direction</div>
+            <div style="text-align:center;">
+              <div class="wind-compass">
+                <div class="compass-dirs">
+                  <span class="compass-n">N</span>
+                  <span class="compass-s">S</span>
+                  <span class="compass-e">E</span>
+                  <span class="compass-w">W</span>
+                </div>
+                <div class="wind-arrow" id="windArrow"></div>
+              </div>
+              <div class="wind-speed-big" id="windSpeedBig">—</div>
+              <div class="wind-dir-label" id="windDirLabel">—</div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <footer>
+    WeatherOS &nbsp;·&nbsp;
+    Data from <a href="https://open-meteo.com" target="_blank">Open-Meteo</a>
+    &amp; <a href="https://nominatim.openstreetmap.org" target="_blank">Nominatim</a>
+    &nbsp;·&nbsp; Free &amp; No API Key Required
+  </footer>
+
+  <!-- JS Modules (load order matters) -->
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
