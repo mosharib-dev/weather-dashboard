@@ -2,7 +2,7 @@
 
 A real-time weather dashboard that shows current weather, 7-day forecasts, and hourly predictions for any city in the world.
 
-**[Click here to see it live →](https://mosharib-dev.github.io/weatheros)**
+**[Click here to see it live →](https://mosharib-dev.github.io/weather-dashboard/)**
 
 
 ---
